@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#050811">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="宝可梦对战">
+  <link rel="apple-touch-icon" href="./assets/sprites/25.png">
+  <title>POKÉMON NEXUS · Build 40.5</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./v6.css?v=405">
+</head>
+<body>
+  <canvas id="battle"></canvas><div class="grain"></div>
+  <div class="loading" id="loading"><i></i><b>LOADING NEXUS</b><span id="loadText">正在载入核心模型与战斗资源…</span></div>
+
+  <header class="topbar">
+    <div class="logo"><em>POKÉ</em>MON <b>BUILD 40.5</b></div>
+    <div class="progress"><span id="arenaName">霓虹竞技场</span><i></i><b id="battleCount">挑战 1 / 9</b><em id="saveStatus">尚未存档</em></div>
+    <div class="tools"><button id="goHome">⌂ 主页</button><button id="quality">画质 HIGH</button><button id="speed">速度 1×</button><button id="skip">跳过动画</button><button id="pause">暂停</button><button id="music">音乐 60%</button><button id="sfx">音效 80%</button></div>
+  </header>
+
+  <section class="screen home is-visible" id="home">
+    <div class="kicker">ROGUELIKE EVOLUTION JOURNEY</div>
+    <h1>从御三家出发<br><span>解锁幻之伙伴</span></h1>
+    <p>选择初始宝可梦，通过战斗、捕获、升级进化与商店觉醒完成图鉴。</p>
+    <button class="primary" id="newGame">进入游戏 <i>→</i></button>
+    <button class="continue" id="continueGame">选择存档</button>
+    <button class="continue" id="openManual">训练手册</button>
+    <button class="continue" id="openWorld">进入像素世界</button>
+    <button class="continue" id="openBag">背包与伙伴</button>
+    <button class="continue" id="openPokedex">查看宝可梦图鉴</button>
+  </section>
+
+  <section class="screen save-screen" id="saveScreen">
+    <div class="screen-title"><span>TRAINER ARCHIVE</span><h2>选择冒险存档</h2><p id="saveHint">每台设备可以保存三条互相独立的冒险路线</p></div>
+    <div class="save-slots" id="saveSlots"></div>
+    <div class="save-footer"><button id="importSave">导入到空存档</button><button id="closeSaves">返回主页</button><input id="saveFile" type="file" accept=".pksave,.json,application/json" hidden></div>
+  </section>
+
+  <section class="screen manual-screen" id="manualScreen">
+    <div class="screen-title"><span>ROTOM TRAINING MANUAL</span><h2>训练手册</h2><p>随时重播教学，不影响当前冒险进度</p></div>
+    <div class="manual-grid" id="manualGrid"></div>
+    <button class="primary confirm" id="closeManual">返回主页</button>
+  </section>
+
+  <section class="screen world-screen" id="worldScreen">
+    <canvas id="worldCanvas" width="320" height="180" aria-label="像素开放世界"></canvas>
+    <div class="world-hud"><small>PIXEL EXPEDITION</small><b id="worldRegion">霓虹训练镇</b><span id="worldObjective">探索草丛，寻找可以捕获的伙伴</span></div>
+    <div class="world-stats"><span id="worldLevel">伙伴最高 Lv.1</span><span id="worldCoins">金币 0</span><span id="worldBalls">精灵球 15</span></div>
+    <div class="world-prompt" id="worldPrompt">方向键或虚拟摇杆移动</div>
+    <div class="world-pad" id="worldPad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div>
+    <div class="world-actions"><button id="worldInteract">调查</button><button id="worldRegions">区域地图</button><button id="worldBag">背包</button><button id="worldHome">主页</button></div>
+  </section>
+
+  <section class="screen bag-screen" id="bagScreen">
+    <div class="screen-title"><span>TRAINER PACK</span><h2>背包与伙伴</h2><p id="bagSummary">伙伴、道具与培养数据共用同一份存档</p></div>
+    <nav class="bag-tabs" id="bagTabs"><button data-tab="pokemon" class="active">宝可梦</button><button data-tab="consumable">消耗品</button><button data-tab="balls">精灵球</button><button data-tab="equipment">装备</button><button data-tab="materials">培养材料</button></nav>
+    <div class="bag-content" id="bagContent"></div>
+    <div class="bag-footer"><button id="openShop">像素商店</button><button id="saveTeam">保存队伍</button><button id="closeBag">返回</button></div>
+  </section>
+
+  <section class="screen profile-screen" id="profileScreen">
+    <div class="profile-identity">
+      <small>POKÉMON INDIVIDUAL</small><h2 id="profileName">伙伴主页</h2><p id="profileMeta"></p>
+      <div class="profile-exp"><i id="profileExpBar"></i></div><span id="profileExpText"></span>
+    </div>
+    <div class="profile-panel profile-stats" id="profileStats"></div>
+    <div class="profile-panel profile-training"><h3>培养路线</h3><div id="profileTraining"></div></div>
+    <div class="profile-panel profile-skills"><h3>技能潜能</h3><div id="profileSkills"></div></div>
+    <button class="profile-back" id="closeProfile">← 返回背包</button>
+  </section>
+
+  <section class="screen shop-screen" id="shopScreen">
+    <div class="screen-title"><span>PIXEL MART</span><h2>伙伴补给商店</h2><p id="shopBalance">金币 0 · 无训练家等级门槛</p></div>
+    <nav class="shop-tabs" id="shopTabs"></nav>
+    <div class="shop-grid" id="shopGrid"></div>
+    <button class="primary confirm" id="closeShop">离开商店</button>
+  </section>
+
+  <section class="screen pokedex" id="pokedex">
+    <div class="screen-title"><span>NEXUS POKÉDEX</span><h2>宝可梦图鉴</h2><p>已收服与遭遇记录 · 共 22 条成长路线</p></div>
+    <div class="pokedex-grid" id="pokedexGrid"></div>
+    <button class="primary confirm" id="closePokedex">返回主页</button>
+  </section>
+
+  <section class="screen select" id="select">
+    <div class="screen-title"><span>TEAM ASSEMBLY</span><h2 id="teamTitle">选择初始宝可梦</h2><p id="pickHint">从御三家中选择 1 只</p></div>
+    <div class="roster" id="roster"></div>
+    <div class="roster-nav" id="rosterNav"><button id="rosterPrev">← 上一页</button><span id="rosterPage">1 / 1</span><button id="rosterNext">下一页 →</button></div>
+    <button class="primary confirm" id="confirmTeam" disabled>确认队伍 <i>→</i></button>
+  </section>
+
+  <main class="battle-ui" id="battleUi">
+    <section class="fighter player-card">
+      <p>你的宝可梦 <span id="playerType"></span></p><h2 id="playerName">皮卡丘</h2>
+      <div class="hp"><i id="playerHp"></i></div><div class="numbers"><span>HP</span><b id="playerHpText">148 / 148</b></div>
+      <div class="energy"><i id="playerEnergy"></i></div><small id="playerStatus">能量 60</small>
+    </section>
+    <div class="versus">VS <small id="round">回合 1</small></div>
+    <section class="fighter enemy-card">
+      <p><span id="enemyType"></span> 对手</p><h2 id="enemyName">喷火龙</h2>
+      <div class="hp"><i id="enemyHp"></i></div><div class="numbers"><span>HP</span><b id="enemyHpText">186 / 186</b></div>
+      <div class="energy"><i id="enemyEnergy"></i></div><small id="enemyStatus">能量 60</small>
+    </section>
+    <section class="message"><i></i><b id="messageText">选择你的行动</b><span id="effectText">属性克制会造成额外伤害</span></section>
+    <aside class="log" id="battleLog"><b>战况</b></aside>
+    <button class="transform-action" id="transformAction" hidden>觉醒</button>
+    <div class="capture-actions" id="captureActions"><button data-ball="poke">精灵球 <b id="pokeBallCount">×15</b></button><button data-ball="master">大师球 <b id="masterBallCount">×1</b></button><button id="battleBag">战斗背包</button></div>
+    <nav class="bench" id="bench" aria-label="替补宝可梦"></nav>
+    <nav class="moves" id="moves" aria-label="招式"></nav>
+  </main>
+
+  <section class="screen result" id="result">
+    <div class="kicker" id="resultKicker">BATTLE COMPLETE</div><h1 id="resultTitle">胜利</h1><p id="resultText"></p>
+    <div class="stats" id="stats"></div><button class="primary" id="nextBattle">下一场 <i>→</i></button>
+  </section>
+  <section class="screen reward" id="reward">
+    <div class="kicker">BATTLE CHEST</div><h1>战利品宝箱</h1>
+    <p id="levelSummary">打开宝箱，获得道具、经验或金币。</p>
+    <button class="chest-open" id="chestOpen"><i><span></span></i><b>点击开启宝箱</b><small>揭示三件战利品，选择一件带走</small></button>
+    <button class="chest-skip" id="chestSkip" hidden>跳过动画</button>
+    <div class="reward-grid" id="rewardChoices"></div>
+  </section>
+
+  <section class="tutorial" id="tutorial"><small>ROTOM GUIDE</small><b id="tutorialTitle">新手训练</b><p id="tutorialText"></p><div class="tutorial-actions"><button id="skipTutorial">跳过本章</button><button id="closeTutorial">下一步</button></div></section>
+  <div class="flash" id="flash"></div>
+  <div class="evolution-overlay" id="evolutionOverlay">
+    <img id="evolutionStone" alt="进化石"><div><small>EVOLUTION</small><h2 id="evolutionTitle">正在进化</h2><p id="evolutionText"></p></div>
+  </div>
+  <div class="mini-reward" id="miniReward"><small id="miniRewardKicker">QUICK REWARD</small><h2 id="miniRewardTitle">击倒奖励</h2><p id="miniRewardText">下一只敌人登场前，选择一项即时补给。</p><div id="miniRewardChoices"></div></div>
+  <div class="world-event" id="worldEvent" hidden><div class="world-event-card"><small id="worldEventKicker">FIELD EVENT</small><h2 id="worldEventTitle">野外调查</h2><p id="worldEventText"></p><div id="worldEventChoices"></div></div></div>
+  <div class="loot-toast" id="lootToast"><small>战利品结算</small><b></b><span></span></div>
+  <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+  <script>
+    if (location.protocol === "file:") {
+      document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-content:center;text-align:center;padding:28px;background:#050811;color:#fff;font-family:system-ui"><div style="max-width:560px;padding:36px;border:1px solid #ffe12b66;background:#0b1122"><div style="color:#ffe12b;letter-spacing:4px;font-size:12px">POKÉMON NEXUS</div><h1>请使用一键启动</h1><p style="color:#aeb8cc;line-height:1.8">3D模型和游戏脚本不能通过 file:// 直接运行。请关闭此页面，然后双击同文件夹里的：</p><strong style="display:block;margin:22px;color:#4be0ff;font-size:20px">00-点击这里启动游戏.bat</strong><p style="color:#7d879c;font-size:13px">启动窗口需要保持开启，浏览器会自动打开最新版游戏。</p></div></main>';
+    } else {
+      const gameScript = document.createElement("script");
+      gameScript.type = "module";
+      gameScript.src = "./v6.js?v=405";
+      document.body.appendChild(gameScript);
+    }
+  </script>
+</body>
+</html>
